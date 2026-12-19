@@ -1,14 +1,13 @@
 
 (() => {
-    const id = 'choco-mint-rain';
-
-    // 多重実行を防止
-    if (document.getElementById(id)) {
+    // 再注入されたときは、描画中の Canvas に粒を追加する
+    if (globalThis.addChocoMintParticles) {
+        globalThis.addChocoMintParticles();
         return;
     }
 
     const canvas = document.createElement('canvas');
-    canvas.id = id;
+    canvas.id = 'choco-mint-rain';
 
     Object.assign(canvas.style, {
         position: 'fixed',
@@ -53,23 +52,26 @@
         return Math.random() * (max - min) + min;
     }
 
-    // チョコミントの粒を生成
-    let particles = Array.from({ length: 200 }, () => {
-        const hasChips = Math.random() < 0.7;
-        const colors = hasChips ? mintColors : chocolateColors;
+    let particles = [];
 
-        return {
-            x: random(0, width),
-            y: random(-height, -20),
-            size: hasChips ? random(10, 18) : random(6, 12),
-            speed: random(3, 8),
-            angle: random(0, Math.PI * 2),
-            rotation: random(-0.05, 0.05),
-            drift: random(-1, 1),
-            color: colors[Math.floor(Math.random() * colors.length)],
-            hasChips
-        };
-    });
+    function addParticles() {
+        for (let index = 0; index < 200; index += 1) {
+            const hasChips = Math.random() < 0.7;
+            const colors = hasChips ? mintColors : chocolateColors;
+
+            particles.push({
+                x: random(0, width),
+                y: random(-height, -20),
+                size: hasChips ? random(10, 18) : random(6, 12),
+                speed: random(3, 8),
+                angle: random(0, Math.PI * 2),
+                rotation: random(-0.05, 0.05),
+                drift: random(-1, 1),
+                color: colors[Math.floor(Math.random() * colors.length)],
+                hasChips
+            });
+        }
+    }
 
     function animate() {
         ctx.clearRect(0, 0, width, height);
@@ -78,6 +80,10 @@
             particle.y += particle.speed;
             particle.x += particle.drift;
             particle.angle += particle.rotation;
+
+            if (particle.y < -particle.size) {
+                continue;
+            }
 
             ctx.save();
 
@@ -122,9 +128,12 @@
         } else {
             // アニメーション終了後にCanvasを削除
             canvas.remove();
+            delete globalThis.addChocoMintParticles;
         }
     }
 
+    globalThis.addChocoMintParticles = addParticles;
+    addParticles();
     animate();
 })();
 
